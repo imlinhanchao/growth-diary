@@ -308,13 +308,61 @@ class MediaUploadService {
     _entryCreationService = entryCreationService;
   }
 
+  /// 切换宝宝配置：先保存当前宝宝队列，重置内存状态，再加载新宝宝的队列
+  Future<void> switchConfig(
+    CloudStorageService cloudStorage,
+    AppConfig newConfig,
+    EntryCreationService entryCreationService,
+  ) async {
+    // 1. 保存当前宝宝任务
+    await _saveTaskQueue();
+
+    // 2. 停止当前上传，避免上一个宝宝的任务写入新宝宝目录
+    stopUpload();
+    _uploadQueue.clear();
+    _failedTasks.clear();
+    _currentTask = null;
+    _pendingEntries = null;
+    _entryMediaMapping.clear();
+    _allTasksForRecovery = null;
+    _totalTasks = 0;
+    _completedTasks = 0;
+    _currentUploadDescription = null;
+
+    // 3. 切换至新宝宝配置
+    initialize(cloudStorage, newConfig, entryCreationService);
+
+    // 4. 加载新宝宝任务队列
+    await loadTaskQueue(config: newConfig);
+    _globalUploadProgressCallback?.call();
+  }
+
+  /// 获取按宝宝 ID 隔离的任务文件
+  Future<File> _getTaskFile([String? configId]) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final targetId = configId ?? config?.id;
+    if (targetId != null && targetId.isNotEmpty) {
+      final specificFile = File('${directory.path}/upload_tasks_$targetId.json');
+      final legacyFile = File('${directory.path}/upload_tasks.json');
+      // 如果隔离文件不存在但存在旧全局文件，且这是首个配置，尝试迁移
+      if (!await specificFile.exists() && await legacyFile.exists()) {
+        try {
+          await legacyFile.copy(specificFile.path);
+          await legacyFile.delete();
+        } catch (_) {}
+      }
+      return specificFile;
+    }
+    return File('${directory.path}/upload_tasks.json');
+  }
+
   /// 保存任务队列到本地存储
   Future<void> _saveTaskQueue() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/upload_tasks.json');
+      final file = await _getTaskFile();
 
       final tasksData = {
+        'configId': config?.id,
         'queue': _uploadQueue.map((task) => task.toJson()).toList(),
         'failedTasks': _failedTasks.map((task) => task.toJson()).toList(),
         'currentTask': _currentTask?.toJson(),
@@ -340,8 +388,7 @@ class MediaUploadService {
     try {
       this.config = config;
 
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/upload_tasks.json');
+      final file = await _getTaskFile(config.id);
 
       if (!await file.exists()) {
         return; // 文件不存在，直接返回
@@ -436,8 +483,7 @@ class MediaUploadService {
   /// 清除保存的任务队列
   Future<void> clearSavedTasks() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/upload_tasks.json');
+      final file = await _getTaskFile();
       if (await file.exists()) {
         await file.delete();
       }
@@ -846,6 +892,8 @@ class MediaUploadService {
         // 设置上传路径
         if (success || await _cloudStorage!.fileExists(mediaPath)) {
           task.uploadPath = mediaPath;
+        } else {
+          throw Exception('上传媒体主文件失败: $mediaPath');
         }
 
         // 保存状态
@@ -931,6 +979,7 @@ class MediaUploadService {
       } else {
         // 其他错误，设置为失败状态
         task.uploadStatus = UploadStatus.failed;
+        task.errorMessage = e.toString();
         // 触发进度回调
         _globalUploadProgressCallback?.call();
       }

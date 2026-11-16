@@ -164,8 +164,7 @@ class WebDAVService implements CloudStorageService {
     unawaited(_localStorage.remove(key));
   }
 
-  /// 目录只在首次连接时创建。之前每次启动都发 4 次 MKCOL，
-  /// 稳态请求里它占了 8 次（含 OPTIONS），纯属浪费。
+  /// 目录只在首次连接时创建。分层级创建避免子目录在父目录未就绪时 409。
   Future<void> _ensureDirectories(webdav.Client client,
       {bool force = false}) async {
     final readyKey = _dirsReadyKey();
@@ -174,21 +173,30 @@ class WebDAVService implements CloudStorageService {
       if (ready == '1') return;
     }
 
-    final dirs = [
-      _getBasePath(),
-      _getEntriesPath(),
-      '${_getBasePath()}/media',
-      '${_getBasePath()}/thumbnails',
-    ];
-    await Future.wait(dirs.map((dir) async {
+    Future<void> safeMkdir(String dir) async {
       try {
         await client.mkdir(dir);
       } catch (e) {
         // 目录已存在会返回 409/405，忽略
         debugPrint('mkdir $dir: $e');
       }
-    }));
-    _markDirectoriesReady();
+    }
+
+    try {
+      // 1. 先确保顶层根目录存在
+      await safeMkdir('growth_diary');
+      // 2. 确保当前宝宝根目录存在
+      await safeMkdir(_getBasePath());
+      // 3. 创建 entries, media, thumbnails 子目录
+      await Future.wait([
+        safeMkdir(_getEntriesPath()),
+        safeMkdir('${_getBasePath()}/media'),
+        safeMkdir('${_getBasePath()}/thumbnails'),
+      ]);
+      _markDirectoriesReady();
+    } catch (e) {
+      debugPrint('ensureDirectories error: $e');
+    }
   }
 
   @override
@@ -197,15 +205,21 @@ class WebDAVService implements CloudStorageService {
     final client = await _ensureClient();
     if (client == null || _id == null) return;
 
+    final jsonString = jsonEncode(config.toJson());
+    final bytes = utf8.encode(jsonString);
     try {
-      final jsonString = jsonEncode(config.toJson());
       await client.write(
         _getConfigPath(),
-        utf8.encode(jsonString),
+        bytes,
       );
     } catch (e) {
-      debugPrint('Error saving config: $e');
-      rethrow;
+      debugPrint('Error saving config, recreating directories and retrying: $e');
+      _markDirectoriesDirty();
+      await _ensureDirectories(client, force: true);
+      await client.write(
+        _getConfigPath(),
+        bytes,
+      );
     }
   }
 
@@ -549,26 +563,37 @@ class WebDAVService implements CloudStorageService {
       return false;
     }
 
-    try {
-      // 如果路径不以 'growth_diary/' 开头，则认为是相对路径，需要拼接前缀
-      final fullPath =
-          path.startsWith('growth_diary/') ? path : '${_getBasePath()}/$path';
-      await client.writeFromFile(
-        file.path,
-        fullPath,
-        onProgress: onProgress != null
-            ? (c, t) {
-                if (t > 0) {
-                  onProgress(c / t);
+    final fullPath =
+        path.startsWith('growth_diary/') ? path : '${_getBasePath()}/$path';
+
+    Future<void> doWrite() => client.writeFromFile(
+          file.path,
+          fullPath,
+          onProgress: onProgress != null
+              ? (c, t) {
+                  if (t > 0) {
+                    onProgress(c / t);
+                  }
                 }
-              }
-            : null,
-      );
+              : null,
+        );
+
+    try {
+      await doWrite();
       debugPrint('Successfully uploaded file to: $fullPath');
       return true;
     } catch (e) {
-      debugPrint('Error uploading file to $path: $e');
-      return false;
+      debugPrint('Error uploading file to $path ($e), trying to ensure directories...');
+      try {
+        _markDirectoriesDirty();
+        await _ensureDirectories(client, force: true);
+        await doWrite();
+        debugPrint('Successfully uploaded file on retry to: $fullPath');
+        return true;
+      } catch (retryError) {
+        debugPrint('Retry upload file failed: $retryError');
+        return false;
+      }
     }
   }
 
@@ -580,26 +605,37 @@ class WebDAVService implements CloudStorageService {
       return false;
     }
 
-    try {
-      // 如果路径不以 'growth_diary/' 开头，则认为是相对路径，需要拼接前缀
-      final fullPath =
-          path.startsWith('growth_diary/') ? path : '${_getBasePath()}/$path';
-      await client.write(
-        fullPath,
-        data,
-        onProgress: onProgress != null
-            ? (c, t) {
-                if (t > 0) {
-                  onProgress(c / t);
+    final fullPath =
+        path.startsWith('growth_diary/') ? path : '${_getBasePath()}/$path';
+
+    Future<void> doWrite() => client.write(
+          fullPath,
+          data,
+          onProgress: onProgress != null
+              ? (c, t) {
+                  if (t > 0) {
+                    onProgress(c / t);
+                  }
                 }
-              }
-            : null,
-      );
+              : null,
+        );
+
+    try {
+      await doWrite();
       debugPrint('Successfully uploaded data to: $fullPath');
       return true;
     } catch (e) {
-      debugPrint('Error uploading data to $path: $e');
-      return false;
+      debugPrint('Error uploading data to $path ($e), trying to ensure directories...');
+      try {
+        _markDirectoriesDirty();
+        await _ensureDirectories(client, force: true);
+        await doWrite();
+        debugPrint('Successfully uploaded data on retry to: $fullPath');
+        return true;
+      } catch (retryError) {
+        debugPrint('Retry upload data failed: $retryError');
+        return false;
+      }
     }
   }
 

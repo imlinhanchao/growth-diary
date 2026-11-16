@@ -15,8 +15,17 @@ class EntryCreationService {
   EntryCreationService(this.webdavService);
 
   int _calculateAgeInMonths(DateTime date, AppConfig config) {
-    final birthDate = config.childBirthDate!;
-    return AgeCalculator.calculateAgeInMonths(birthDate, date);
+    final birthDate = config.childBirthDate;
+    if (birthDate != null) {
+      return AgeCalculator.calculateAgeInMonths(birthDate, date);
+    }
+    final conceptionDate = config.conceptionDate;
+    if (conceptionDate != null) {
+      // 未设置出生日期但有受孕日，计算相距受孕周数或返回 0
+      final weeks = AgeCalculator.calculateWeeksDifference(conceptionDate, date);
+      return -weeks;
+    }
+    return 0;
   }
 
   Future<List<DiaryEntry>> createMediaEntry(
@@ -45,8 +54,11 @@ class EntryCreationService {
             .toList(),
         imageThumbnails: [],
         videoThumbnails: [],
-        ageInMonths: AgeCalculator.calculateDateDifference(
-            overrideDate, config.childBirthDate!)['months']!,
+        ageInMonths: config.childBirthDate != null
+            ? (AgeCalculator.calculateDateDifference(
+                    overrideDate, config.childBirthDate!)['months'] ??
+                0)
+            : _calculateAgeInMonths(overrideDate, config),
       );
 
       await webdavService.saveDiaryEntry(entry);

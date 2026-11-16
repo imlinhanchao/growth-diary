@@ -83,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _isFirstBootstrap = false;
   int _bootstrapDone = 0;
   int _bootstrapTotal = 0;
+  int _loadSessionId = 0;
   bool _isLoading = true;
   final bool _isLoadingMore = false;
   String? _errorMessage;
@@ -305,10 +306,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// 本地优先加载：先渲染缓存，再后台对账。
   Future<void> _loadEntries({bool forceSync = false}) async {
+    final sessionId = ++_loadSessionId;
+    final targetConfigId = currentConfigId;
+    bool isStale() =>
+        !mounted ||
+        sessionId != _loadSessionId ||
+        targetConfigId != currentConfigId;
+
     final total = Stopwatch()..start();
     final repo = await _ensureRepository();
+    if (isStale()) return;
     if (repo == null) {
-      if (!mounted) return;
       setState(() {
         _isLoading = false;
         _errorMessage = '本地缓存目录不可用';
@@ -322,14 +330,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final indexWatch = Stopwatch()..start();
     final metas = await repo.loadIndexMetas();
     indexWatch.stop();
+    if (isStale()) return;
 
     const firstPageSize = 12;
     var firstPage = <DiaryEntry>[];
     if (metas.isNotEmpty) {
       final pageWatch = Stopwatch()..start();
-      firstPage = await repo.loadEntries(metas.take(firstPageSize).map((m) => m.id));
+      firstPage =
+          await repo.loadEntries(metas.take(firstPageSize).map((m) => m.id));
       pageWatch.stop();
-      if (!mounted) return;
+      if (isStale()) return;
       setState(() {
         _entries = firstPage;
         _entriesRevision++;
@@ -351,10 +361,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // 2b. 背景补齐剩余条目：纯本地读取，不发请求
     if (metas.length > firstPageSize) {
       final restWatch = Stopwatch()..start();
-      final rest = await repo.loadEntries(
-          metas.skip(firstPageSize).map((m) => m.id));
+      final rest =
+          await repo.loadEntries(metas.skip(firstPageSize).map((m) => m.id));
       restWatch.stop();
-      if (!mounted) return;
+      if (isStale()) return;
       setState(() {
         _entries = [...firstPage, ...rest];
         _entriesRevision++;
@@ -370,7 +380,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final report = await repo.sync(
       force: forceSync,
       onBatch: (fetched, done, total) {
-        if (!mounted) return;
+        if (isStale()) return;
         _applyFetchedBatch(fetched);
         debugPrint('[perf] 分批到账 +${fetched.length} '
             '($done/$total, ${syncWatch.elapsedMilliseconds}ms)');
@@ -382,7 +392,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
       },
     );
-    if (!mounted) return;
+    if (isStale()) return;
     debugPrint('[perf] sync done: $report');
 
     // 分批结束后隐藏进度条
@@ -409,7 +419,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (report.removed > 0 || _entries.isEmpty) {
       // 有删除时以磁盘为准重读一次，保证被删条目从列表消失
       final all = await repo.loadCached();
-      if (!mounted) return;
+      if (isStale()) return;
       setState(() {
         _entries = all;
         _entriesRevision++;
@@ -513,8 +523,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _switchConfig() async {
-    // 重新初始化WebDAV服务
+    // 增加会话 ID，立刻让所有之前的后台异步回调作废
+    _loadSessionId++;
+
+    // 重新初始化 EntryCreationService 与 WebDAV 服务
+    _entryCreationService = EntryCreationService(widget.cloudService);
     await widget.cloudService.initialize(currentConfig);
+
+    // 切换 MediaUploadService 绑定的宝宝与任务队列
+    await MediaUploadService().switchConfig(
+      widget.cloudService,
+      currentConfig,
+      _entryCreationService,
+    );
 
     // 清除当前数据
     setState(() {
@@ -527,7 +548,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _isLoading = true;
       _repository = null; // 换宝宝后缓存目录也跟着换
       _offlineHintShown = false;
+      _configRefreshedThisSession = false; // 重置配置刷新标记
     });
+
+    widget.onConfigChanged(currentConfig);
 
     // 重新加载数据
     _loadEntries();
@@ -2494,12 +2518,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         currentConfig = newConfig;
       });
 
-      // 保存配置
+      // 保存配置到本地
       await widget.localStorage.saveAllConfigs(configs);
       await widget.localStorage.setCurrentConfigId(newConfig.id);
 
-      // 直接切换到新宝宝，不导航到设置页面
-      _switchConfig();
+      // 切换到新宝宝
+      await _switchConfig();
+
+      // 在云端保存新宝宝配置并确立远端目录
+      unawaited(widget.cloudService.saveConfig(newConfig));
     }
   }
 
