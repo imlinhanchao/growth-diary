@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
+import '../constants/store_screenshot.dart';
 import '../models/app_config.dart';
 import '../models/diary_entry.dart';
 import 'cloud_storage_service.dart';
@@ -35,7 +36,8 @@ class DemoCloudStorageService implements CloudStorageService {
       webdavUrl: 'demo://local',
       username: 'demo',
       password: '',
-      babyName: '小团子（演示）',
+      // 采集 App Store 截图时使用干净的昵称，避免商店图里出现「演示」字样
+      babyName: kStoreScreenshotMode ? '小团子' : '小团子（演示）',
       babyBirthDate: DateTime.now().subtract(const Duration(days: 260)),
       babyCoverImagePath: 'media/demo_cover.jpg',
     );

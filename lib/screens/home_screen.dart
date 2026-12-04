@@ -25,6 +25,7 @@ import '../components/pregnancy_label.dart';
 import '../components/current_month_separator.dart';
 import '../components/group_separator.dart';
 import '../components/timeline_item.dart';
+import '../constants/store_screenshot.dart';
 import 'entry_detail_screen.dart';
 import 'qr_scanner_screen.dart';
 import '../components/full_screen_image_view.dart';
@@ -1304,7 +1305,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               _buildSliverAppBar(),
-              if (currentConfig.isDemo)
+              if (currentConfig.isDemo && !kStoreScreenshotMode)
                 SliverToBoxAdapter(child: _buildDemoModeBanner()),
               if (_isLoading)
                 SliverFillRemaining(child: _buildLoadingState())
@@ -1337,7 +1338,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 _buildSliverAppBar(),
-                if (currentConfig.isDemo)
+                if (currentConfig.isDemo && !kStoreScreenshotMode)
                   SliverToBoxAdapter(child: _buildDemoModeBanner()),
                 if (_isLoading)
                   SliverFillRemaining(child: _buildLoadingState())

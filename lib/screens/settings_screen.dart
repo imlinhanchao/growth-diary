@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/app_info.dart';
+import '../constants/store_screenshot.dart';
 import '../models/app_config.dart';
 import '../services/cloud_storage_service.dart';
 import '../services/local_storage_service.dart';
@@ -692,7 +693,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.cloud,
                   title: 'WebDAV',
                   subtitle: _config.isDemo
-                      ? '演示模式（点击前往配置您的 WebDAV）'
+                      ? (kStoreScreenshotMode
+                          ? '连接你自己的 WebDAV 服务器'
+                          : '演示模式（点击前往配置您的 WebDAV）')
                       : '${_config.webdavUrl} (${_config.username})',
                   onTap: () {
                     if (_config.isDemo) {
