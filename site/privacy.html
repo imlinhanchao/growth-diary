@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>隐私政策 - 成长日记</title>
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --primary: #e91e63;
+            --text: #333333;
+            --muted: #666666;
+            --bg: #fff7fa;
+            --card: #ffffff;
+            --border: #f3dbe4;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 24px 16px 48px;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.75;
+        }
+        .container {
+            max-width: 780px;
+            margin: 0 auto;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 32px 28px;
+            box-shadow: 0 10px 30px rgba(233, 30, 99, 0.06);
+        }
+        h1 {
+            margin: 0 0 8px;
+            font-size: 26px;
+            color: var(--primary);
+        }
+        .meta {
+            margin: 0 0 24px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        h2 {
+            margin: 24px 0 10px;
+            font-size: 18px;
+            color: #222222;
+            border-left: 4px solid var(--primary);
+            padding-left: 10px;
+        }
+        p, li {
+            font-size: 15px;
+            color: #444444;
+        }
+        ul {
+            padding-left: 20px;
+            margin: 8px 0;
+        }
+        .notice {
+            background: #fff8e1;
+            border: 1px solid #ffe082;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 14px;
+            color: #6d4c00;
+            margin-top: 12px;
+        }
+        footer {
+            margin-top: 32px;
+            padding-top: 16px;
+            border-top: 1px solid #eeeeee;
+            font-size: 13px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h1>《成长日记》隐私政策</h1>
+        <p class="meta">更新日期：2026 年 12 月 3 日 · 适用版本：v1.0.3</p>
+
+        <p>「成长日记」高度重视您与家人的隐私安全。本隐私政策旨在清晰说明本应用如何处理信息、使用系统权限，以及您对个人与家庭数据享有的控制权。</p>
+
+        <h2>1. 数据收集与存储原则</h2>
+        <ul>
+            <li><strong>不收集用户数据：</strong>本应用无账号体系、无开发者自建后端服务器，也不集成任何第三方广告、统计分析或崩溃上报 SDK。</li>
+            <li><strong>数据完全由您掌控：</strong>您在应用内记录的宝宝昵称、出生/受孕日期、日记文字、照片和视频，仅存储在您的设备本地缓存及您自行配置的个人 WebDAV 服务器中。开发者及任何第三方均无法访问、读取或收集上述内容。</li>
+            <li><strong>演示模式说明：</strong>在初始设置页选择「体验演示模式」时，内置样例数据与体验期间的编辑仅保存在设备内存中，不会向任何服务器发送网络请求。</li>
+        </ul>
+
+        <h2>2. 系统权限使用说明</h2>
+        <p>本应用遵循权限最小化原则，所有敏感权限仅在您主动使用对应功能时申请，拒绝授权不会阻断核心日记浏览与本地记录：</p>
+        <ul>
+            <li><strong>相册读取与写入权限：</strong>仅用于您主动从相册选择照片/视频创建日记，或将日记中的照片/视频保存到系统相册。</li>
+            <li><strong>相机与麦克风权限：</strong>仅用于您主动在应用内拍摄照片、录制视频（录制视频需要采集声音）以及扫描配置二维码。</li>
+            <li><strong>本地网络权限：</strong>仅用于连接您局域网内的 WebDAV 服务器，或在同一家庭 Wi-Fi 下向电视端投送配置。</li>
+            <li><strong>位置信息权限（仅使用期间）：</strong>仅当您在 WebDAV 镜像设置页主动触发识别当前 Wi-Fi 名称（SSID）以便自动切换内网地址时申请。该信息仅在本地用于匹配镜像地址，不上传、不追踪位置轨迹。</li>
+        </ul>
+
+        <h2>3. 儿童个人信息保护与监护人责任</h2>
+        <p>本应用是一款面向家长或法定监护人使用的家庭记录工具，而非面向儿童独立使用的产品。所有宝宝资料和成长影像均由监护人自主录入、管理和决定是否同步到您个人的 WebDAV 服务器。请妥善保管您的 WebDAV 服务器地址、账号密码以及导出的配置二维码，切勿分享给不可信人员。</p>
+
+        <h2>4. 健康与孕期记录免责声明</h2>
+        <div class="notice">
+            孕期周数与宝宝月龄计算仅供家庭日常记录参考，不构成任何医疗诊断或专业建议。如需孕期保健或儿童健康指导，请咨询具备执业资质的医疗机构。
+        </div>
+
+        <h2>5. 数据删除与联系方式</h2>
+        <p>您可随时在应用内删除单条成长记录、清理本地媒体缓存，或在「设置 → 应用设置 → 配置管理」中清除本地宝宝配置，亦可直接在您的 WebDAV 服务器上删除对应目录。如有隐私相关问题或建议，请联系：<a href="mailto:imlinhanchao@gmail.com">imlinhanchao@gmail.com</a>。</p>
+
+        <footer>
+            <span>&copy; 2026 成长日记</span>
+            <span><a href="./support.html">技术支持与常见问题</a></span>
+        </footer>
+    </main>
+</body>
+</html>

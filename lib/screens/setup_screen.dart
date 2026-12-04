@@ -1,12 +1,16 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../models/app_config.dart';
+import '../services/demo_cloud_storage_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/webdav_service.dart';
 import '../services/qr_service.dart';
 import '../services/tv_pairing_service.dart';
 import '../utils/device_type.dart';
 import 'home_screen.dart';
+import 'privacy_policy_screen.dart';
 import 'webdav_config_screen.dart';
 import 'qr_scanner_screen.dart';
 
@@ -38,7 +42,11 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   void initState() {
     super.initState();
-    _startPairingServer();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && DeviceType.isTV(context)) {
+        _startPairingServer();
+      }
+    });
   }
 
   @override
@@ -121,7 +129,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     '受孕日期: ${importedConfig.conceptionDate?.toString().split(' ')[0] ?? '未设置'}'),
                 Text('WebDAV服务器: ${importedConfig.webdavUrl}'),
                 Text('用户名: ${importedConfig.username}'),
-                const Text('密码: ***（已加密存储）'),
+                const Text('密码: ***（已隐藏）'),
                 const SizedBox(height: 10),
                 const Text(
                   '导入后将使用此配置，确定继续吗？',
@@ -220,6 +228,52 @@ class _SetupScreenState extends State<SetupScreen> {
       setState(() {
         _conceptionDate = picked;
       });
+    }
+  }
+
+  Future<void> _enterDemoMode() async {
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      try {
+        final docs = await getApplicationDocumentsDirectory();
+        final demoCacheDir =
+            Directory('${docs.path}/growth_diary_cache/${AppConfig.demoConfigId}');
+        if (await demoCacheDir.exists()) {
+          await demoCacheDir.delete(recursive: true);
+        }
+      } catch (_) {
+        // 忽略演示缓存清理失败
+      }
+
+      final demoConfig = DemoCloudStorageService.createDemoConfig();
+      final demoService = DemoCloudStorageService(initialConfig: demoConfig);
+      await demoService.initialize(demoConfig);
+      final localStorage = widget.localStorage ?? LocalStorageService();
+
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => HomeScreen(
+            configs: {demoConfig.id: demoConfig},
+            currentConfigId: demoConfig.id,
+            cloudService: demoService,
+            localStorage: localStorage,
+            onConfigChanged: (_) {},
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('进入演示模式失败: $e')),
+      );
     }
   }
 
@@ -770,6 +824,10 @@ class _SetupScreenState extends State<SetupScreen> {
       );
     }
 
+    // iOS 不展示“作为接收端”入口：该功能主要供 Android TV 接收手机投送，
+    // 在 iPhone 上保留会造成审核与用户理解成本。
+    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('初始设置'),
@@ -815,7 +873,23 @@ class _SetupScreenState extends State<SetupScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // ── 手机/平板模式：支持扫码导入与手动录入 ──
+                  // ── 手机/平板模式：支持扫码导入、演示模式与手动录入 ──
+                  OutlinedButton.icon(
+                      onPressed: _isLoading ? null : _enterDemoMode,
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: const Text('体验演示模式（无需配置服务器）'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.pink.shade700,
+                        backgroundColor: Colors.pink.shade50,
+                        side: BorderSide(color: Colors.pink.shade200),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 12, horizontal: 24),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                   OutlinedButton.icon(
                       onPressed: _scanQRCode,
                       icon: const Icon(Icons.qr_code_scanner),
@@ -831,17 +905,25 @@ class _SetupScreenState extends State<SetupScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    // 也可以在手机展开电视配对二维码（互传）
-                    ExpansionTile(
-                      title: const Text('作为接收端（显示局域网投送二维码）'),
-                      leading: const Icon(Icons.cast, color: Colors.pink),
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: _buildTvPairingCard(context),
-                        ),
-                      ],
-                    ),
+                    // 也可以在手机展开电视配对二维码（互传）；iOS 上隐藏
+                    if (!isIOS)
+                      ExpansionTile(
+                        title: const Text('作为接收端（显示局域网投送二维码）'),
+                        leading: const Icon(Icons.cast, color: Colors.pink),
+                        onExpansionChanged: (expanded) {
+                          if (expanded &&
+                              !_pairingServer.isRunning &&
+                              !_isStartingPairingServer) {
+                            _startPairingServer();
+                          }
+                        },
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: _buildTvPairingCard(context),
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 16),
                     const Text(
                       '或手动录入',
@@ -1079,6 +1161,26 @@ class _SetupScreenState extends State<SetupScreen> {
                               '完成设置',
                               style: TextStyle(fontSize: 16),
                             ),
+                    ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: TextButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const PrivacyPolicyScreen(),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          '隐私政策与使用说明',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               ),

@@ -20,21 +20,21 @@ class WifiDetectionResult {
 class NetworkService {
   static final NetworkInfo _networkInfo = NetworkInfo();
 
-  /// 检查是否有获取 WiFi 信息的权限（位置权限）
+  /// 检查是否有获取 WiFi 信息的权限（使用期间位置权限）
   static Future<bool> hasLocationPermission() async {
     if (kIsWeb) return true;
     if (Platform.isAndroid || Platform.isIOS) {
-      final status = await Permission.location.status;
+      final status = await Permission.locationWhenInUse.status;
       return status.isGranted;
     }
     return true;
   }
 
-  /// 请求位置权限
+  /// 请求位置权限（仅使用期间）
   static Future<PermissionStatus> requestLocationPermission() async {
     if (kIsWeb) return PermissionStatus.granted;
     if (Platform.isAndroid || Platform.isIOS) {
-      return await Permission.location.request();
+      return await Permission.locationWhenInUse.request();
     }
     return PermissionStatus.granted;
   }
@@ -43,7 +43,7 @@ class NetworkService {
   static Future<bool> isLocationServiceEnabled() async {
     if (kIsWeb) return true;
     if (Platform.isAndroid || Platform.isIOS) {
-      return await Permission.location.serviceStatus.isEnabled;
+      return await Permission.locationWhenInUse.serviceStatus.isEnabled;
     }
     return true;
   }
@@ -64,9 +64,9 @@ class NetworkService {
       );
     }
 
-    var permStatus = await Permission.location.status;
+    var permStatus = await Permission.locationWhenInUse.status;
     if (!permStatus.isGranted && requestPermission) {
-      permStatus = await Permission.location.request();
+      permStatus = await Permission.locationWhenInUse.request();
     }
 
     final hasPerm = permStatus.isGranted;

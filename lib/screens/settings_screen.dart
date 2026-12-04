@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../constants/app_info.dart';
 import '../models/app_config.dart';
 import '../services/cloud_storage_service.dart';
 import '../services/local_storage_service.dart';
 import '../utils/device_type.dart';
+import 'about_screen.dart';
+import 'privacy_policy_screen.dart';
 import 'webdav_config_screen.dart';
 import 'app_settings_screen.dart';
 import 'qr_scanner_screen.dart';
@@ -520,10 +523,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _TvSettingCard(
               icon: Icons.cloud_done_rounded,
               title: 'WebDAV 云存储服务',
-              subtitle:
-                  '用户: ${_config.username.isNotEmpty ? _config.username : "未设置"}',
-              valueBadge: webdavStatus,
+              subtitle: _config.isDemo
+                  ? '当前为演示模式，点击前往配置 WebDAV'
+                  : '用户: ${_config.username.isNotEmpty ? _config.username : "未设置"}',
+              valueBadge: _config.isDemo ? '演示模式' : webdavStatus,
               onTap: () {
+                if (_config.isDemo) {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          SetupScreen(localStorage: _localStorage),
+                    ),
+                    (route) => false,
+                  );
+                  return;
+                }
                 Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -593,12 +607,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
             const SizedBox(height: 14),
-            const _TvSettingCard(
+            _TvSettingCard(
               icon: Icons.info_outline_rounded,
-              title: '关于成长日记 TV版',
-              subtitle: '专为客厅电视大屏打造的宝宝成长回忆相册',
-              valueBadge: 'v1.0.0',
-              onTap: null,
+              title: '关于成长日记',
+              subtitle: '宝宝成长回忆相册 · 点击查看隐私政策与版本信息',
+              valueBadge: 'v${AppInfo.version}',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const AboutScreen(),
+                  ),
+                );
+              },
             ),
           ],
         );
@@ -670,8 +691,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSettingsTile(
                   icon: Icons.cloud,
                   title: 'WebDAV',
-                  subtitle: '${_config.webdavUrl} (${_config.username})',
+                  subtitle: _config.isDemo
+                      ? '演示模式（点击前往配置您的 WebDAV）'
+                      : '${_config.webdavUrl} (${_config.username})',
                   onTap: () {
+                    if (_config.isDemo) {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              SetupScreen(localStorage: _localStorage),
+                        ),
+                        (route) => false,
+                      );
+                      return;
+                    }
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -697,6 +730,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: '投送配置到电视',
                   subtitle: '扫描电视屏幕上的配对二维码一键同步',
                   onTap: () {
+                    if (_config.isDemo) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('演示模式不支持投送配置，请先配置 WebDAV'),
+                        ),
+                      );
+                      return;
+                    }
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -712,7 +753,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSettingsTile(
                   icon: Icons.settings_applications,
                   title: '应用设置',
-                  subtitle: '数据管理、缓存清理、账户设置',
+                  subtitle: '数据管理、缓存清理、配置管理',
                   onTap: () {
                     Navigator.push(
                       context,
@@ -728,10 +769,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 _buildDivider(),
                 _buildSettingsTile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: '隐私政策',
+                  subtitle: '查看数据存储方式、权限用途与儿童保护说明',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const PrivacyPolicyScreen(),
+                      ),
+                    );
+                  },
+                ),
+                _buildDivider(),
+                _buildSettingsTile(
                   icon: Icons.info_outline,
                   title: '关于',
-                  subtitle: '成长日记 v1.0.0',
-                  showTrailing: false,
+                  subtitle: AppInfo.fullVersionLabel,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AboutScreen(),
+                      ),
+                    );
+                  },
                 ),
               ]),
               const SizedBox(height: 32),

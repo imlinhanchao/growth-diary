@@ -345,9 +345,14 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
 
   Future<void> _shareVideo() async {
     final videoPath = widget.videoPaths[_currentIndex];
+    final box = context.findRenderObject() as RenderBox?;
+    final shareOrigin = box != null
+        ? box.localToGlobal(Offset.zero) & box.size
+        : const Rect.fromLTWH(0, 0, 1, 1);
     final success = await MediaService.shareVideo(
       videoPath: videoPath,
       cloudService: widget.webdavService,
+      sharePositionOrigin: shareOrigin,
     );
 
     if (!success && mounted) {

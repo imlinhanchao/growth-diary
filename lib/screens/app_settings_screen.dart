@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'dart:io';
+import '../constants/app_info.dart';
 import '../models/app_config.dart';
 import '../services/cloud_storage_service.dart';
 import '../services/local_storage_service.dart';
@@ -98,7 +99,16 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   }
 
   Future<void> _showQRCode() async {
-    // 使用QRService生成加密的二维码数据
+    if (_config.isDemo) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('演示模式不支持导出配置二维码，请先配置 WebDAV'),
+        ),
+      );
+      return;
+    }
+
+    // 生成包含配置信息的二维码数据
     final qrData = QRService.generateEncryptedQRData(_config);
 
     if (!mounted) return;
@@ -201,7 +211,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Text(
-                        '配置信息已加密处理',
+                        '二维码包含配置信息，请仅分享给可信家人',
                         style: TextStyle(
                           fontSize: 12,
                           color: Color(0xFFAD1457),
@@ -231,6 +241,10 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   label: '分享',
                   onTap: () async {
                     // Capture and share
+                    final box = context.findRenderObject() as RenderBox?;
+                    final shareOrigin = box != null
+                        ? box.localToGlobal(Offset.zero) & box.size
+                        : const Rect.fromLTWH(0, 0, 1, 1);
                     final image = await _screenshotController.capture();
                     if (image != null && mounted) {
                       final directory = await getTemporaryDirectory();
@@ -241,6 +255,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       await SharePlus.instance.share(ShareParams(
                         files: [XFile(imagePath)],
                         text: '扫描二维码导入${_config.babyName}的成长日记配置',
+                        sharePositionOrigin: shareOrigin,
                       ));
                     }
                   },
@@ -358,6 +373,16 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   }
 
   Future<void> _logout() async {
+    if (_config.isDemo) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (context) => SetupScreen(localStorage: _localStorage),
+        ),
+        (route) => false,
+      );
+      return;
+    }
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -450,12 +475,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               iconColor: Colors.orange,
             ),
           ]),
-          _buildSection('账户管理'),
+          _buildSection('配置管理'),
           _buildSettingsGroup([
             _buildSettingsTile(
               icon: Icons.waving_hand_outlined,
-              title: '挥手告别',
-              subtitle: '清除当前宝宝的本地配置',
+              title: _config.isDemo ? '退出演示模式' : '挥手告别',
+              subtitle: _config.isDemo
+                  ? '返回初始设置页以配置您自己的 WebDAV'
+                  : '清除当前宝宝的本地配置',
               onTap: _logout,
               iconColor: Colors.red,
               textColor: Colors.red.shade700,
@@ -466,7 +493,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
           const SizedBox(height: 48),
           Center(
             child: Text(
-              '成长日记 v1.0.0',
+              AppInfo.fullVersionLabel,
               style: TextStyle(
                 color: Colors.grey.shade400,
                 fontSize: 12,

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>技术支持 - 成长日记</title>
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --primary: #e91e63;
+            --text: #333333;
+            --muted: #666666;
+            --bg: #fff7fa;
+            --card: #ffffff;
+            --border: #f3dbe4;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 24px 16px 48px;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.75;
+        }
+        .container {
+            max-width: 780px;
+            margin: 0 auto;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 32px 28px;
+            box-shadow: 0 10px 30px rgba(233, 30, 99, 0.06);
+        }
+        h1 {
+            margin: 0 0 8px;
+            font-size: 26px;
+            color: var(--primary);
+        }
+        .subtitle {
+            margin: 0 0 24px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+        h2 {
+            margin: 24px 0 10px;
+            font-size: 18px;
+            color: #222222;
+            border-left: 4px solid var(--primary);
+            padding-left: 10px;
+        }
+        .faq-item {
+            background: #fafafa;
+            border: 1px solid #eeeeee;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+        }
+        .faq-q {
+            font-weight: 600;
+            color: #222222;
+            margin-bottom: 6px;
+        }
+        .faq-a {
+            margin: 0;
+            font-size: 14px;
+            color: #555555;
+        }
+        footer {
+            margin-top: 32px;
+            padding-top: 16px;
+            border-top: 1px solid #eeeeee;
+            font-size: 13px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h1>《成长日记》技术支持</h1>
+        <p class="subtitle">记录宝宝成长的每一个珍贵瞬间 · 版本 v1.0.3</p>
+
+        <h2>快速上手</h2>
+        <div class="faq-item">
+            <div class="faq-q">1. 还没有 WebDAV 服务器可以先体验吗？</div>
+            <p class="faq-a">可以。首次打开应用后，在初始设置页点击「体验演示模式（无需配置服务器）」，即可零配置浏览时间轴、照片/视频详情、新建记录和设置等功能。</p>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">2. 支持哪些 WebDAV 服务？</div>
+            <p class="faq-a">支持标准 WebDAV 协议的个人存储服务，例如自建 Nextcloud、ownCloud、Alist、群晖/威联通 NAS 或主流网盘提供的 WebDAV 接口。公网访问建议优先使用 HTTPS 地址。</p>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">3. 如何在多台家庭设备之间同步？</div>
+            <p class="faq-a">配置好一台设备后，可在「设置 → 应用设置 → 导出配置二维码」生成配置码，另一台设备在初始设置页扫码即可快速导入同一宝宝的 WebDAV 配置与成长记录。</p>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">4. 拒绝位置或部分系统权限会影响记录吗？</div>
+            <p class="faq-a">不会。位置权限仅用于在「WebDAV 设置」中手动识别当前 Wi-Fi 名称以切换内网镜像；若拒绝该权限，您依然可以正常手动填写镜像地址、记录图文与同步数据。</p>
+        </div>
+
+        <h2>联系支持</h2>
+        <p>如果您在使用过程中遇到连接失败、同步异常或任何功能建议，欢迎通过邮件联系开发者：<a href="mailto:imlinhanchao@gmail.com">imlinhanchao@gmail.com</a>。</p>
+
+        <footer>
+            <span>&copy; 2026 成长日记</span>
+            <span><a href="./privacy.html">查看隐私政策</a></span>
+        </footer>
+    </main>
+</body>
+</html>

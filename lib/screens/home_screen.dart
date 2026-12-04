@@ -121,6 +121,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             config: currentConfig,
             cloudService: widget.cloudService,
             onConfigChanged: (newConfig) async {
+              if (currentConfig.isDemo) {
+                setState(() {
+                  configs[currentConfigId] = newConfig;
+                  currentConfig = newConfig;
+                });
+                await _handleConfigChanged(newConfig);
+                return;
+              }
               final updatedConfigs = await widget.localStorage.loadAllConfigs();
               final currentId = await widget.localStorage.getCurrentConfigId();
               setState(() {
@@ -507,14 +515,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _handleConfigChanged(AppConfig newConfig) async {
     setState(() {
+      configs[newConfig.id] = newConfig;
       currentConfig = newConfig;
       // 清除封面图像缓存
       _coverImageData = null;
       _isLoadingCoverImage = false;
     });
-    // 保存配置到本地存储
-    await widget.localStorage.saveConfig(newConfig);
-    // 保存到云端
+    // 演示模式仅更新内存状态，不落盘本地配置
+    if (!newConfig.isDemo) {
+      await widget.localStorage.saveConfig(newConfig);
+    }
+    // 保存到云端（演示模式下保存到内存服务）
     await widget.cloudService.saveConfig(newConfig);
     // 重新加载封面图像
     _loadCoverImage();
@@ -1224,6 +1235,62 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _buildDemoModeBanner() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.pink.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.pink.shade100),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.play_circle_outline,
+              color: Colors.pink.shade600, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '当前为演示模式，数据仅在本次体验中保留',
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.pink.shade900,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                  builder: (context) => SetupScreen(
+                    localStorage: widget.localStorage,
+                  ),
+                ),
+                (route) => false,
+              );
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.pink.shade700,
+              backgroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text(
+              '去配置',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// 左侧时间轴列（宽屏模式）
   Widget _buildTimelineColumn() {
     // 宽屏模式下，drawer 由外层 _buildWideLayout 的 Scaffold 管理
@@ -1237,6 +1304,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               _buildSliverAppBar(),
+              if (currentConfig.isDemo)
+                SliverToBoxAdapter(child: _buildDemoModeBanner()),
               if (_isLoading)
                 SliverFillRemaining(child: _buildLoadingState())
               else if (_errorMessage != null)
@@ -1268,6 +1337,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 _buildSliverAppBar(),
+                if (currentConfig.isDemo)
+                  SliverToBoxAdapter(child: _buildDemoModeBanner()),
                 if (_isLoading)
                   SliverFillRemaining(child: _buildLoadingState())
                 else if (_errorMessage != null)
@@ -2272,6 +2343,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   onTap: () {
                     Navigator.of(context).pop(); // 关闭抽屉
+                    if (currentConfig.isDemo) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Text('演示模式下暂不支持添加宝宝，请先配置 WebDAV'),
+                          action: SnackBarAction(
+                            label: '去配置',
+                            onPressed: () {
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                  builder: (context) => SetupScreen(
+                                    localStorage: widget.localStorage,
+                                  ),
+                                ),
+                                (route) => false,
+                              );
+                            },
+                          ),
+                        ),
+                      );
+                      return;
+                    }
                     _showAddBabyDialog();
                   },
                 ),
@@ -2532,6 +2624,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// 重新加载最新的配置（包括生日、受孕日等）
   Future<void> _reloadLatestConfig() async {
+    if (currentConfig.isDemo) return;
     try {
       debugPrint('Reloading latest config from WebDAV...');
 

@@ -59,7 +59,7 @@ class _WebDAVConfigScreenState extends State<WebDAVConfigScreen> {
     _usernameController.text = _config.username;
     _passwordController.text = _config.password;
     _loadDefaultWebdavUrl();
-    _loadCurrentWifi(requestPermission: true);
+    _loadCurrentWifi(requestPermission: false);
   }
 
   Future<void> _loadCurrentWifi({bool requestPermission = false}) async {
@@ -266,7 +266,7 @@ class _WebDAVConfigScreenState extends State<WebDAVConfigScreen> {
       iconData = Icons.location_off_outlined;
       iconColor = Colors.amber.shade800;
       title = '未授权位置权限，无法识别 WiFi';
-      subtitle = 'Android 系统规定获取 WiFi 名称需授权位置权限。';
+      subtitle = '获取当前 Wi-Fi 名称需要授权位置权限，拒绝不影响正常使用。';
       actionWidget = TextButton(
         onPressed: () {
           if (_isPermanentlyDenied) {
@@ -290,8 +290,8 @@ class _WebDAVConfigScreenState extends State<WebDAVConfigScreen> {
       subTextColor = Colors.orange.shade800;
       iconData = Icons.gps_off;
       iconColor = Colors.orange.shade800;
-      title = '系统位置信息 (GPS) 开关未开启';
-      subtitle = 'Android 要求读取 WiFi 名称时手机 GPS 必须打开。请在下拉状态栏开启「位置信息」后刷新。';
+      title = '系统位置信息服务未开启';
+      subtitle = '读取当前 Wi-Fi 名称需要开启系统定位服务，开启后点击右侧刷新即可。';
     } else {
       bgColor = Colors.grey.shade100;
       borderColor = Colors.grey.shade300;

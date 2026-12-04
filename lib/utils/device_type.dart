@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 /// 设备形态枚举
@@ -15,6 +17,13 @@ class DeviceType {
   static DeviceFormFactor of(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final shortestSide = size.shortestSide;
+
+    // iOS 不存在 TV 形态，防止 iPad 分屏或宽屏被误判为 TV
+    if (!kIsWeb && Platform.isIOS) {
+      return shortestSide >= 600
+          ? DeviceFormFactor.tablet
+          : DeviceFormFactor.phone;
+    }
 
     // Android TV / 电视大屏：
     // Android TV 官方标准逻辑分辨率基准通常为 960x540 (16:9 比例)

@@ -59,6 +59,8 @@ class Baby {
 }
 
 class AppConfig {
+  static const String demoConfigId = '__demo_baby__';
+
   String id;
   String webdavUrl; // 保留向后兼容
   String username;
@@ -104,6 +106,9 @@ class AppConfig {
   bool get isConfigured {
     return webdavUrl.isNotEmpty && username.isNotEmpty && babyName.isNotEmpty;
   }
+
+  /// 是否为内置演示模式配置
+  bool get isDemo => id == demoConfigId;
 
   // 向后兼容的getter
   String get childName => babyName;

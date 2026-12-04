@@ -121,10 +121,15 @@ class _FullScreenImageViewState extends State<FullScreenImageView> {
   Future<void> _shareImage() async {
     final imageData = _fullImageCache[_currentIndex];
     if (imageData != null) {
+      final box = context.findRenderObject() as RenderBox?;
+      final shareOrigin = box != null
+          ? box.localToGlobal(Offset.zero) & box.size
+          : const Rect.fromLTWH(0, 0, 1, 1);
       final success = await MediaService.shareImage(
         imagePath: widget.imagePaths[_currentIndex],
         imageData: imageData,
         cloudService: widget.webdavService,
+        sharePositionOrigin: shareOrigin,
       );
 
       if (!success && mounted) {

@@ -16,12 +16,17 @@ class MediaService {
     required String imagePath,
     required Uint8List imageData,
     required CloudStorageService cloudService,
+    Rect? sharePositionOrigin,
   }) async {
     try {
       final tempFile = await cloudService.saveToTempFile(imagePath, imageData);
       if (tempFile != null) {
         await SharePlus.instance.share(
-          ShareParams(files: [XFile(tempFile.path)]),
+          ShareParams(
+            files: [XFile(tempFile.path)],
+            sharePositionOrigin:
+                sharePositionOrigin ?? const Rect.fromLTWH(0, 0, 1, 1),
+          ),
         );
         return true;
       }
@@ -36,12 +41,17 @@ class MediaService {
   static Future<bool> shareVideo({
     required String videoPath,
     required CloudStorageService cloudService,
+    Rect? sharePositionOrigin,
   }) async {
     try {
       final tempFile = await cloudService.saveToTempFile(videoPath, null);
       if (tempFile != null) {
         await SharePlus.instance.share(
-          ShareParams(files: [XFile(tempFile.path)]),
+          ShareParams(
+            files: [XFile(tempFile.path)],
+            sharePositionOrigin:
+                sharePositionOrigin ?? const Rect.fromLTWH(0, 0, 1, 1),
+          ),
         );
         return true;
       }
@@ -83,9 +93,13 @@ class MediaService {
           );
         }
       } else if (Platform.isIOS) {
-        // iOS使用PhotoManager保存到相册，先请求权限
-        final permission = await PhotoManager.requestPermissionExtend();
-        if (permission.isAuth) {
+        // iOS使用PhotoManager保存到相册，仅请求添加权限并兼容受限访问 (limited)
+        final permission = await PhotoManager.requestPermissionExtend(
+          requestOption: const PermissionRequestOption(
+            iosAccessLevel: IosAccessLevel.addOnly,
+          ),
+        );
+        if (permission.hasAccess) {
           await PhotoManager.editor.saveImage(
             imageData,
             filename:
@@ -155,9 +169,13 @@ class MediaService {
           );
         }
       } else if (Platform.isIOS) {
-        // iOS使用PhotoManager保存到相册，先请求权限
-        final permission = await PhotoManager.requestPermissionExtend();
-        if (permission.isAuth) {
+        // iOS使用PhotoManager保存到相册，仅请求添加权限并兼容受限访问 (limited)
+        final permission = await PhotoManager.requestPermissionExtend(
+          requestOption: const PermissionRequestOption(
+            iosAccessLevel: IosAccessLevel.addOnly,
+          ),
+        );
+        if (permission.hasAccess) {
           await PhotoManager.editor.saveVideo(
             File(tempFilePath),
             title: 'Growth Diary Video',

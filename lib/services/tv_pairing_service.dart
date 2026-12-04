@@ -17,7 +17,7 @@ class TvPairingInfo {
     required this.ip,
     required this.port,
     required this.token,
-    this.deviceName = 'Android TV',
+    this.deviceName = '电视端',
   });
 
   /// 转换为用于生成二维码的字符串
@@ -40,7 +40,7 @@ class TvPairingInfo {
         final ip = json['ip'] as String?;
         final port = json['port'] as int?;
         final token = json['token'] as String?;
-        final device = json['device'] as String? ?? 'Android TV';
+        final device = json['device'] as String? ?? '电视端';
 
         if (ip != null && port != null && token != null) {
           return TvPairingInfo(
@@ -74,24 +74,18 @@ class TvPairingServer {
 
   /// 获取本机的局域网 IPv4 地址
   static Future<String?> getLocalIp() async {
-    // 模拟器环境下的宿主机局域网 IP（用于调试端口转发）
-    const emulatorHostIp = "192.168.50.4";
-
     try {
       final interfaces = await NetworkInterface.list(
         type: InternetAddressType.IPv4,
         includeLinkLocal: false,
       );
 
-      // 优先寻找 Wi-Fi 或以太网接口 (wlan, eth)
+      // 优先寻找 Wi-Fi 或以太网接口 (wlan, eth, en)
       for (var interface in interfaces) {
         final name = interface.name.toLowerCase();
         if (name.contains('wlan') || name.contains('eth') || name.contains('en')) {
           for (var addr in interface.addresses) {
             if (!addr.isLoopback && addr.type == InternetAddressType.IPv4) {
-              if (addr.address.startsWith('10.0.2.') && emulatorHostIp.isNotEmpty) {
-                return emulatorHostIp;
-              }
               return addr.address;
             }
           }
@@ -102,9 +96,6 @@ class TvPairingServer {
       for (var interface in interfaces) {
         for (var addr in interface.addresses) {
           if (!addr.isLoopback && addr.type == InternetAddressType.IPv4) {
-            if (addr.address.startsWith('10.0.2.') && emulatorHostIp.isNotEmpty) {
-              return emulatorHostIp;
-            }
             return addr.address;
           }
         }
@@ -112,7 +103,7 @@ class TvPairingServer {
     } catch (e) {
       debugPrint('获取本机 IP 失败: $e');
     }
-    return emulatorHostIp.isNotEmpty ? emulatorHostIp : null;
+    return null;
   }
 
   /// 启动配对服务
@@ -207,7 +198,7 @@ class TvPairingServer {
         ip: localIp,
         port: server.port,
         token: token,
-        deviceName: 'Android TV',
+        deviceName: '电视端',
       );
     } catch (e) {
       debugPrint('启动配对服务器失败: $e');

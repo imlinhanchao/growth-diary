@@ -25,7 +25,6 @@ class MyApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
         useMaterial3: true,
-        fontFamily: 'SF Pro',
       ),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
