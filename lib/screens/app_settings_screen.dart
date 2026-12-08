@@ -140,21 +140,10 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Decorative element
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.pink.shade50,
-                        shape: BoxShape.circle,
-                      ),
-                      child: SvgPicture.asset(
-                        'assets/images/logo.svg',
-                        height: 48,
-                        width: 48,
-                        colorFilter: const ColorFilter.mode(
-                          Color(0xFFE91E63), // Pink
-                          BlendMode.srcIn,
-                        ),
-                      ),
+                    SvgPicture.asset(
+                      'assets/images/logo.svg',
+                      height: 60,
+                      width: 60,
                     ),
                     const SizedBox(height: 16),
                     // Title
