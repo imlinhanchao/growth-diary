@@ -14,7 +14,7 @@
     <string>manual</string>
     <key>provisioningProfiles</key>
     <dict>
-    <key>com.growthdiary.growthDiary</key>
+    <key>org.hancel.growthdiary</key>
     <string>diary1114</string>
     </dict>
 	<key>stripSwiftSymbols</key>

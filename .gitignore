@@ -60,3 +60,5 @@ site/ios/manifest.plist
 软件著作权申请资料
 
 .avd
+# 本地签名证书（不入库）
+.certs/

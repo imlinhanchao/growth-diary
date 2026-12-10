@@ -1,6 +1,6 @@
 {
   "app": {
-    "bundleName": "com.growth_diary.app",
+    "bundleName": "org.hancel.growthdiary",
     "vendor": "example",
     "versionCode": 1000000,
     "versionName": "1.0.0",

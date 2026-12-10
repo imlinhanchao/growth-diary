@@ -1,4 +1,4 @@
-package com.growth_diary.app
+package org.hancel.growthdiary
 
 import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
